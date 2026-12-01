@@ -6,7 +6,8 @@ Sistema de control de asistencia y permisos. Backend en Spring Boot y frontend e
 
 - `backend-springboot/` — API REST (Spring Boot 4, Java 21).
 - `frontend-angular/` — Aplicación Angular (standalone, CSS puro).
-- `backend-springboot/db/` — Script de creación de la base de datos.
+- `database/` — Script de creación de la base de datos.
+- `informe/` — Documento word/pdf donde contará con el manual de uso y especificaciones técnicas.
 
 ## Requisitos
 
