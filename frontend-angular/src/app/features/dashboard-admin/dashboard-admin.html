@@ -31,6 +31,8 @@
             <th>Nombre</th>
             <th>Email</th>
             <th>Rol</th>
+            <th>Estado</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -40,10 +42,47 @@
               <td>{{ usuario.nombres }} {{ usuario.apellidos }}</td>
               <td>{{ usuario.email }}</td>
               <td>{{ usuario.rolNombre }}</td>
+              <td>
+                <span class="badge" [class.badge--ok]="usuario.estado" [class.badge--danger]="!usuario.estado">
+                  {{ usuario.estado ? 'ACTIVO' : 'SUSPENDIDO' }}
+                </span>
+              </td>
+              <td class="table__actions">
+                <button
+                  class="btn"
+                  [class.btn--danger]="usuario.estado"
+                  [class.btn--ok]="!usuario.estado"
+                  type="button"
+                  [disabled]="usuario.email === session()?.email"
+                  (click)="cambiarEstado(usuario)">
+                  {{ usuario.estado ? 'Suspender' : 'Reactivar' }}
+                </button>
+              </td>
             </tr>
           }
         </tbody>
       </table>
+    }
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <h2 class="panel__title">Permisos por empleado ({{ mesActual }})</h2>
+    </div>
+    @if ((resumenDashboard()?.permisosPorEmpleadoMes ?? []).length === 0) {
+      <p class="panel__empty">No hay permisos registrados en el mes actual.</p>
+    } @else {
+      <div class="chart">
+        @for (item of resumenDashboard()?.permisosPorEmpleadoMes ?? []; track item.usuarioId) {
+          <div class="chart__row">
+            <span class="chart__label">{{ item.nombres }} {{ item.apellidos }}</span>
+            <div class="chart__bar-wrap">
+              <div class="chart__bar" [style.width.%]="(item.total / maxPermisosMes()) * 100"></div>
+            </div>
+            <span class="chart__value">{{ item.total }}</span>
+          </div>
+        }
+      </div>
     }
   </section>
 

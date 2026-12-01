@@ -13,6 +13,7 @@ public record DashboardResumenDTO(
 		long permisosRechazados,
 		List<AsistenciaPorEmpleadoDTO> asistenciasPorEmpleado,
 		List<PermisoPorEstadoDTO> permisosPorEstado,
-		List<PermisoPorTipoDTO> permisosPorTipo) {
+		List<PermisoPorTipoDTO> permisosPorTipo,
+		List<PermisosPorEmpleadoMesDTO> permisosPorEmpleadoMes) {
 
 }

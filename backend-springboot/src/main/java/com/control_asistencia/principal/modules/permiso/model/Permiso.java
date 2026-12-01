@@ -15,6 +15,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 @Entity
@@ -51,7 +52,7 @@ public class Permiso {
 	@Column(name = "estado", nullable = false)
 	private EstadoSolicitud estado = EstadoSolicitud.PENDIENTE;
 
-	@Column(name = "fecha_creacion", insertable = false, updatable = false)
+	@Column(name = "fecha_creacion", updatable = false)
 	private LocalDateTime fechaCreacion;
 
 	@Column(name = "fecha_respuesta")
@@ -67,6 +68,13 @@ public class Permiso {
 		this.fechaFin = fechaFin;
 		this.motivo = motivo;
 		this.estado = EstadoSolicitud.PENDIENTE;
+	}
+
+	@PrePersist
+	void prePersist() {
+		if (this.fechaCreacion == null) {
+			this.fechaCreacion = LocalDateTime.now();
+		}
 	}
 
 	public Long getId() {

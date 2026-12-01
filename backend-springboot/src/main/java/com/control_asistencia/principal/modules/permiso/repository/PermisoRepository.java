@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.control_asistencia.principal.modules.dashboard.dto.PermisoPorEstadoDTO;
 import com.control_asistencia.principal.modules.dashboard.dto.PermisoPorTipoDTO;
+import com.control_asistencia.principal.modules.dashboard.dto.PermisosPorEmpleadoMesDTO;
 import com.control_asistencia.principal.modules.permiso.model.EstadoSolicitud;
 import com.control_asistencia.principal.modules.permiso.model.Permiso;
 
@@ -38,5 +39,15 @@ public interface PermisoRepository extends JpaRepository<Permiso, Long> {
 			ORDER BY COUNT(p) DESC
 			""")
 	List<PermisoPorTipoDTO> permisosPorTipo();
+
+	@Query("""
+			SELECT new com.control_asistencia.principal.modules.dashboard.dto.PermisosPorEmpleadoMesDTO(u.id, u.nombres, u.apellidos, COUNT(p))
+			FROM Permiso p JOIN p.usuario u
+			WHERE p.fechaCreacion >= :inicio AND p.fechaCreacion < :fin
+			GROUP BY u.id, u.nombres, u.apellidos
+			ORDER BY COUNT(p) DESC
+			""")
+	List<PermisosPorEmpleadoMesDTO> permisosPorEmpleadoDelMes(@Param("inicio") java.time.LocalDateTime inicio,
+			@Param("fin") java.time.LocalDateTime fin);
 
 }

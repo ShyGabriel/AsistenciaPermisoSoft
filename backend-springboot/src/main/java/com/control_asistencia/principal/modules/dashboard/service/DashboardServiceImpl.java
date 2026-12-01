@@ -1,5 +1,9 @@
 package com.control_asistencia.principal.modules.dashboard.service;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,17 +20,21 @@ public class DashboardServiceImpl implements DashboardService {
 	private final AsistenciaRepository asistenciaRepository;
 	private final PermisoRepository permisoRepository;
 	private final UserRepository userRepository;
+	private final Clock clock;
 
 	public DashboardServiceImpl(AsistenciaRepository asistenciaRepository, PermisoRepository permisoRepository,
-			UserRepository userRepository) {
+			UserRepository userRepository, Clock clock) {
 		this.asistenciaRepository = asistenciaRepository;
 		this.permisoRepository = permisoRepository;
 		this.userRepository = userRepository;
+		this.clock = clock;
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public DashboardResumenDTO resumen() {
+		LocalDateTime inicioMes = LocalDate.now(clock).withDayOfMonth(1).atStartOfDay();
+		LocalDateTime finMes = inicioMes.plusMonths(1);
 		return new DashboardResumenDTO(
 				userRepository.contarPorRol("EMPLEADO"),
 				asistenciaRepository.count(),
@@ -38,7 +46,8 @@ public class DashboardServiceImpl implements DashboardService {
 				permisoRepository.contarPorEstado(EstadoSolicitud.RECHAZADO),
 				asistenciaRepository.asistenciasPorEmpleado(),
 				permisoRepository.permisosPorEstado(),
-				permisoRepository.permisosPorTipo());
+				permisoRepository.permisosPorTipo(),
+				permisoRepository.permisosPorEmpleadoDelMes(inicioMes, finMes));
 	}
 
 }

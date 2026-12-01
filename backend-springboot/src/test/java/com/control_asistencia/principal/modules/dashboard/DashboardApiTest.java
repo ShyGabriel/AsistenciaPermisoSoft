@@ -99,7 +99,10 @@ class DashboardApiTest {
 				.andExpect(jsonPath("$.data.asistenciasPorEmpleado[0].total").value(1))
 				.andExpect(jsonPath("$.data.permisosPorEstado.length()").value(1))
 				.andExpect(jsonPath("$.data.permisosPorTipo.length()").value(1))
-				.andExpect(jsonPath("$.data.permisosPorTipo[0].tipo").value("Vacaciones"));
+				.andExpect(jsonPath("$.data.permisosPorTipo[0].tipo").value("Vacaciones"))
+				.andExpect(jsonPath("$.data.permisosPorEmpleadoMes.length()").value(1))
+				.andExpect(jsonPath("$.data.permisosPorEmpleadoMes[0].nombres").value("Juan"))
+				.andExpect(jsonPath("$.data.permisosPorEmpleadoMes[0].total").value(1));
 	}
 
 	@Test

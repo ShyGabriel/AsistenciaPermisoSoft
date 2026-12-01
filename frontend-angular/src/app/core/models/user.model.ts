@@ -23,4 +23,13 @@ export interface User {
   email: string;
   rolId: number | null;
   rolNombre: string | null;
+  estado: boolean;
+}
+
+export interface UserUpdateRequest {
+  nombres: string;
+  apellidos: string;
+  email: string;
+  roleId: number | null;
+  estado?: boolean;
 }

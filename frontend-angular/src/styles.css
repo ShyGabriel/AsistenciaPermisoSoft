@@ -183,6 +183,11 @@ body {
   background: #f1f5f9;
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .form {
   margin-bottom: 1.25rem;
 }

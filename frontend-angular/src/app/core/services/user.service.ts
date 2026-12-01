@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { User } from '../models/user.model';
+import { User, UserUpdateRequest } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -12,5 +12,23 @@ export class UserService {
 
   listar(): Observable<User[]> {
     return this.http.get<User[]>(this.baseUrl);
+  }
+
+  actualizar(id: number, payload: UserUpdateRequest): Observable<User> {
+    return this.http.put<User>(`${this.baseUrl}/${id}`, payload);
+  }
+
+  desactivar(id: number): Observable<User> {
+    return this.http.delete<User>(`${this.baseUrl}/${id}`);
+  }
+
+  reactivar(usuario: User): Observable<User> {
+    return this.actualizar(usuario.id, {
+      nombres: usuario.nombres,
+      apellidos: usuario.apellidos,
+      email: usuario.email,
+      roleId: usuario.rolId,
+      estado: true,
+    });
   }
 }
