@@ -35,6 +35,19 @@ export class AsistenciaService {
       .pipe(map((response) => response.data));
   }
 
+  misMarcaciones(desde?: string, hasta?: string): Observable<Asistencia[]> {
+    let params = new HttpParams();
+    if (desde) {
+      params = params.set('desde', desde);
+    }
+    if (hasta) {
+      params = params.set('hasta', hasta);
+    }
+    return this.http
+      .get<ApiResponse<Asistencia[]>>(`${this.baseUrl}/mis-marcaciones`, { params })
+      .pipe(map((response) => response.data));
+  }
+
   listar(): Observable<Asistencia[]> {
     return this.http
       .get<ApiResponse<Asistencia[]>>(this.baseUrl)

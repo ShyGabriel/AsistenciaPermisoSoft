@@ -57,6 +57,47 @@
   </section>
 
   <section class="panel">
+    <div class="panel__head">
+      <h2 class="panel__title">Detalle de marcaciones</h2>
+      <button class="btn btn--ghost" type="button" (click)="cargarMisMarcaciones()">Actualizar</button>
+    </div>
+    @if (misMarcaciones().length === 0) {
+      <p class="panel__empty">No tienes marcaciones registradas.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Entrada</th>
+            <th>Inicio refrigerio</th>
+            <th>Fin refrigerio</th>
+            <th>Salida</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (asistencia of misMarcaciones(); track asistencia.id) {
+            <tr>
+              <td>{{ asistencia.fecha }}</td>
+              <td>{{ asistencia.horaEntrada ?? '—' }}</td>
+              <td>{{ asistencia.horaIniRefrigerio ?? '—' }}</td>
+              <td>{{ asistencia.horaFinRefrigerio ?? '—' }}</td>
+              <td>{{ asistencia.horaSalida ?? '—' }}</td>
+              <td>
+                <span class="badge" [class.badge--ok]="asistencia.estado === 'COMPLETA'"
+                      [class.badge--warn]="asistencia.estado === 'INCOMPLETA'"
+                      [class.badge--danger]="asistencia.estado === 'AUSENTE'">
+                  {{ asistencia.estado }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  <section class="panel">
     <h2 class="panel__title">Solicitar permiso</h2>
     <form class="form" [formGroup]="permisoForm" (ngSubmit)="solicitar()">
       <div class="form__row">

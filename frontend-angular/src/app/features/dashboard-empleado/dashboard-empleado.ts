@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { ResumenAsistencia, TipoMarca } from '../../core/models/asistencia.model';
+import { Asistencia, ResumenAsistencia, TipoMarca } from '../../core/models/asistencia.model';
 import { Permiso, TipoPermiso } from '../../core/models/permiso.model';
 import { AsistenciaService } from '../../core/services/asistencia.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -31,6 +31,7 @@ export class DashboardEmpleado implements OnInit {
   readonly error = signal<string | null>(null);
 
   readonly resumen = signal<ResumenAsistencia | null>(null);
+  readonly misMarcaciones = signal<Asistencia[]>([]);
   readonly tipos = signal<TipoPermiso[]>([]);
   readonly misPermisos = signal<Permiso[]>([]);
 
@@ -43,6 +44,7 @@ export class DashboardEmpleado implements OnInit {
 
   ngOnInit(): void {
     this.cargarResumen();
+    this.cargarMisMarcaciones();
     this.permisoService.listarTipos().subscribe({
       next: (data) => this.tipos.set(data),
       error: () => this.error.set('No se pudieron cargar los tipos de permiso'),
@@ -54,6 +56,13 @@ export class DashboardEmpleado implements OnInit {
     this.asistenciaService.miResumen().subscribe({
       next: (data) => this.resumen.set(data),
       error: () => this.error.set('No se pudo cargar tu resumen'),
+    });
+  }
+
+  cargarMisMarcaciones(): void {
+    this.asistenciaService.misMarcaciones().subscribe({
+      next: (data) => this.misMarcaciones.set(data),
+      error: () => this.error.set('No se pudieron cargar tus marcaciones'),
     });
   }
 
@@ -71,8 +80,10 @@ export class DashboardEmpleado implements OnInit {
       next: (asistencia) => {
         this.message.set(`Marca registrada (${asistencia.estado})`);
         this.cargarResumen();
+        this.cargarMisMarcaciones();
       },
-      error: () => this.error.set('No se pudo registrar la marca'),
+      error: (err) =>
+        this.error.set(typeof err.error === 'string' ? err.error : 'No se pudo registrar la marca'),
     });
   }
 

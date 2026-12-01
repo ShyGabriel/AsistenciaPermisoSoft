@@ -50,6 +50,15 @@ public class AsistenciaController {
 		return ApiResponse.ok(asistenciaService.resumen(principal.getName(), desde, hasta));
 	}
 
+	@GetMapping("/mis-marcaciones")
+	@PreAuthorize("hasRole('EMPLEADO')")
+	public ApiResponse<List<AsistenciaResponse>> misMarcaciones(Principal principal,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+		return ApiResponse.ok(asistenciaService.misMarcaciones(principal.getName(), desde, hasta).stream()
+				.map(AsistenciaResponse::from).toList());
+	}
+
 	@GetMapping
 	@PreAuthorize("hasRole('ADMIN')")
 	public ApiResponse<List<AsistenciaResponse>> listar() {

@@ -1,5 +1,6 @@
 package com.control_asistencia.principal.modules.asistencia.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -17,16 +18,25 @@ import com.control_asistencia.principal.modules.asistencia.model.EstadoAsistenci
 import com.control_asistencia.principal.modules.asistencia.repository.AsistenciaRepository;
 import com.control_asistencia.principal.modules.auth.model.User;
 import com.control_asistencia.principal.modules.auth.repository.UserRepository;
+import com.control_asistencia.principal.modules.horario.model.DiaSemana;
+import com.control_asistencia.principal.modules.horario.model.HorarioEmpleado;
+import com.control_asistencia.principal.modules.horario.model.Turno;
+import com.control_asistencia.principal.modules.horario.repository.HorarioRepository;
 
 @Service
 public class AsistenciaServiceImpl implements AsistenciaService {
 
 	private final AsistenciaRepository asistenciaRepository;
 	private final UserRepository userRepository;
+	private final HorarioRepository horarioRepository;
+	private final Clock clock;
 
-	public AsistenciaServiceImpl(AsistenciaRepository asistenciaRepository, UserRepository userRepository) {
+	public AsistenciaServiceImpl(AsistenciaRepository asistenciaRepository, UserRepository userRepository,
+			HorarioRepository horarioRepository, Clock clock) {
 		this.asistenciaRepository = asistenciaRepository;
 		this.userRepository = userRepository;
+		this.horarioRepository = horarioRepository;
+		this.clock = clock;
 	}
 
 	@Override
@@ -36,11 +46,13 @@ public class AsistenciaServiceImpl implements AsistenciaService {
 			throw new IllegalArgumentException("El tipo de marca es obligatorio");
 		}
 		User usuario = buscarUsuario(email);
-		LocalDate hoy = LocalDate.now();
+		LocalDate hoy = LocalDate.now(clock);
 		Asistencia asistencia = asistenciaRepository.findByUsuarioIdAndFecha(usuario.getId(), hoy)
 				.orElseGet(() -> new Asistencia(usuario, hoy));
 
-		LocalTime ahora = LocalTime.now().withNano(0);
+		LocalTime ahora = LocalTime.now(clock).withNano(0);
+		validarSecuencia(asistencia, dto.tipo());
+		validarTurno(usuario, hoy, ahora, dto.tipo());
 		switch (dto.tipo()) {
 			case ENTRADA -> asistencia.setHoraEntrada(ahora);
 			case INICIO_REFRIGERIO -> asistencia.setHoraIniRefrigerio(ahora);
@@ -55,14 +67,23 @@ public class AsistenciaServiceImpl implements AsistenciaService {
 	@Transactional(readOnly = true)
 	public ResumenAsistenciaDTO resumen(String email, LocalDate desde, LocalDate hasta) {
 		User usuario = buscarUsuario(email);
-		LocalDate inicio = desde != null ? desde : LocalDate.now().withDayOfMonth(1);
-		LocalDate fin = hasta != null ? hasta : LocalDate.now();
+		LocalDate inicio = desde != null ? desde : LocalDate.now(clock).withDayOfMonth(1);
+		LocalDate fin = hasta != null ? hasta : LocalDate.now(clock);
 		List<Asistencia> registros = asistenciaRepository
 				.findByUsuarioIdAndFechaBetweenOrderByFechaDesc(usuario.getId(), inicio, fin);
 		long completos = registros.stream().filter(a -> a.getEstado() == EstadoAsistencia.COMPLETA).count();
 		long incompletos = registros.stream().filter(a -> a.getEstado() == EstadoAsistencia.INCOMPLETA).count();
 		long ausentes = registros.stream().filter(a -> a.getEstado() == EstadoAsistencia.AUSENTE).count();
 		return new ResumenAsistenciaDTO(inicio, fin, registros.size(), completos, incompletos, ausentes);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<Asistencia> misMarcaciones(String email, LocalDate desde, LocalDate hasta) {
+		User usuario = buscarUsuario(email);
+		LocalDate inicio = desde != null ? desde : LocalDate.now(clock).withDayOfMonth(1);
+		LocalDate fin = hasta != null ? hasta : LocalDate.now(clock);
+		return asistenciaRepository.findByUsuarioIdAndFechaBetweenOrderByFechaDesc(usuario.getId(), inicio, fin);
 	}
 
 	@Override
@@ -103,6 +124,69 @@ public class AsistenciaServiceImpl implements AsistenciaService {
 			asistencia.setEstado(asistencia.estaCompleta() ? EstadoAsistencia.COMPLETA : EstadoAsistencia.INCOMPLETA);
 		}
 		return asistenciaRepository.save(asistencia);
+	}
+
+	private void validarSecuencia(Asistencia asistencia, TipoMarca tipo) {
+		switch (tipo) {
+			case ENTRADA -> {
+				if (asistencia.getHoraEntrada() != null) {
+					throw new IllegalArgumentException("La entrada ya fue registrada");
+				}
+			}
+			case INICIO_REFRIGERIO -> {
+				if (asistencia.getHoraEntrada() == null) {
+					throw new IllegalArgumentException("Debe registrar la entrada antes del refrigerio");
+				}
+				if (asistencia.getHoraIniRefrigerio() != null) {
+					throw new IllegalArgumentException("El inicio de refrigerio ya fue registrado");
+				}
+			}
+			case FIN_REFRIGERIO -> {
+				if (asistencia.getHoraIniRefrigerio() == null) {
+					throw new IllegalArgumentException("Debe iniciar el refrigerio antes de terminarlo");
+				}
+				if (asistencia.getHoraFinRefrigerio() != null) {
+					throw new IllegalArgumentException("El fin de refrigerio ya fue registrado");
+				}
+			}
+			case SALIDA -> {
+				if (asistencia.getHoraFinRefrigerio() == null) {
+					throw new IllegalArgumentException("Debe terminar el refrigerio antes de registrar la salida");
+				}
+				if (asistencia.getHoraSalida() != null) {
+					throw new IllegalArgumentException("La salida ya fue registrada");
+				}
+			}
+		}
+	}
+
+	private void validarTurno(User usuario, LocalDate fecha, LocalTime hora, TipoMarca tipo) {
+		DiaSemana dia = DiaSemana.values()[fecha.getDayOfWeek().getValue() - 1];
+		HorarioEmpleado horario = horarioRepository.findByUsuarioIdAndDiaSemana(usuario.getId(), dia)
+				.orElseThrow(() -> new IllegalArgumentException("No tienes turno asignado para hoy"));
+		Turno turno = horario.getTurno();
+		switch (tipo) {
+			case ENTRADA -> {
+				if (hora.isAfter(turno.getHoraEntrada().plusMinutes(15))) {
+					throw new IllegalArgumentException("La entrada supera la tolerancia de 15 minutos");
+				}
+			}
+			case SALIDA -> {
+				if (hora.isBefore(turno.getHoraSalida().minusMinutes(15))) {
+					throw new IllegalArgumentException("La salida anticipada supera la tolerancia de 15 minutos");
+				}
+			}
+			case INICIO_REFRIGERIO, FIN_REFRIGERIO -> {
+				if (turno.getHoraIniRefrigerio() == null || turno.getHoraFinRefrigerio() == null) {
+					throw new IllegalArgumentException("El turno no tiene refrigerio configurado");
+				}
+				LocalTime inicio = turno.getHoraIniRefrigerio().minusMinutes(15);
+				LocalTime fin = turno.getHoraFinRefrigerio().plusMinutes(15);
+				if (hora.isBefore(inicio) || hora.isAfter(fin)) {
+					throw new IllegalArgumentException("El refrigerio está fuera del horario permitido");
+				}
+			}
+		}
 	}
 
 	private User buscarUsuario(String email) {

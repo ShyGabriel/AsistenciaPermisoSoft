@@ -14,6 +14,8 @@ public interface AsistenciaService {
 
 	ResumenAsistenciaDTO resumen(String email, LocalDate desde, LocalDate hasta);
 
+	List<Asistencia> misMarcaciones(String email, LocalDate desde, LocalDate hasta);
+
 	List<Asistencia> listar();
 
 	List<Asistencia> listarPorUsuario(Long usuarioId);
