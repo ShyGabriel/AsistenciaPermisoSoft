@@ -4,9 +4,9 @@ Sistema de control de asistencia y permisos. Backend en Spring Boot y frontend e
 
 ## Estructura
 
-- `principal/` — API REST (Spring Boot 4, Java 21).
-- `frontend/` — Aplicación Angular (standalone, CSS puro).
-- `principal/db/` — Script de creación de la base de datos.
+- `backend-springboot/` — API REST (Spring Boot 4, Java 21).
+- `frontend-angular/` — Aplicación Angular (standalone, CSS puro).
+- `backend-springboot/db/` — Script de creación de la base de datos.
 
 ## Requisitos
 
@@ -20,7 +20,7 @@ Sistema de control de asistencia y permisos. Backend en Spring Boot y frontend e
 El backend usa la base de datos `gestion_empleados`. El script crea el esquema completo y los datos de prueba:
 
 ```bash
-cd principal
+cd backend-springboot
 mysql -u root --default-character-set=utf8mb4 < db/gestion_empleados.sql
 ```
 
@@ -38,7 +38,7 @@ Configuración por defecto (se puede sobrescribir con variables de entorno):
 ## Backend
 
 ```bash
-cd principal
+cd backend-springboot
 ./mvnw spring-boot:run
 ```
 
@@ -72,7 +72,7 @@ Respuesta:
 ## Frontend
 
 ```bash
-cd frontend
+cd frontend-angular
 npm install
 npm start
 ```
@@ -90,6 +90,6 @@ Tras iniciar sesión, cada usuario es redirigido a su dashboard según el rol. L
 ## Tests
 
 ```bash
-cd principal
+cd backend-springboot
 ./mvnw test
 ```

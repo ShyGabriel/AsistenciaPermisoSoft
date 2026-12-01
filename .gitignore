@@ -1,13 +1,13 @@
 # JDK local
-principal/oracleJdk-26/
+backend-springboot/oracleJdk-26/
 
 # Backend (Maven)
-principal/target/
+backend-springboot/target/
 
 # Frontend (Angular / Node)
-frontend/node_modules/
-frontend/dist/
-frontend/.angular/
+frontend-angular/node_modules/
+frontend-angular/dist/
+frontend-angular/.angular/
 
 # Entorno
 .env
