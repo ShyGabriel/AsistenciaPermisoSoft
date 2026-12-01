@@ -26,10 +26,19 @@ export interface User {
   estado: boolean;
 }
 
+export interface UserCreateRequest {
+  nombres: string;
+  apellidos: string;
+  email: string;
+  password: string;
+  roleId: number;
+}
+
 export interface UserUpdateRequest {
   nombres: string;
   apellidos: string;
   email: string;
+  password?: string;
   roleId: number | null;
   estado?: boolean;
 }

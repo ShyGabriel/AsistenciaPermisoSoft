@@ -5,12 +5,14 @@ import { Asistencia } from '../../core/models/asistencia.model';
 import { DashboardResumen } from '../../core/models/dashboard.model';
 import { DiaSemana, Horario, Turno } from '../../core/models/horario.model';
 import { EstadoSolicitud, Permiso } from '../../core/models/permiso.model';
+import { Role } from '../../core/models/role.model';
 import { User } from '../../core/models/user.model';
 import { AsistenciaService } from '../../core/services/asistencia.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { HorarioService } from '../../core/services/horario.service';
 import { PermisoService } from '../../core/services/permiso.service';
+import { RoleService } from '../../core/services/role.service';
 import { UserService } from '../../core/services/user.service';
 
 @Component({
@@ -25,6 +27,7 @@ export class DashboardAdmin implements OnInit {
   private readonly permisoService = inject(PermisoService);
   private readonly horarioService = inject(HorarioService);
   private readonly userService = inject(UserService);
+  private readonly roleService = inject(RoleService);
   private readonly dashboardService = inject(DashboardService);
   private readonly formBuilder = inject(FormBuilder);
 
@@ -47,7 +50,11 @@ export class DashboardAdmin implements OnInit {
   readonly turnos = signal<Turno[]>([]);
   readonly asignaciones = signal<Horario[]>([]);
   readonly usuarios = signal<User[]>([]);
+  readonly roles = signal<Role[]>([]);
   readonly resumenDashboard = signal<DashboardResumen | null>(null);
+  readonly mostrarFormEmpleado = signal(false);
+  readonly modoEdicionEmpleado = signal<'crear' | 'editar'>('crear');
+  readonly usuarioEditando = signal<User | null>(null);
   readonly mesActual = new Date().toLocaleString('es-PE', { month: 'long', year: 'numeric' });
   readonly maxPermisosMes = computed(() => {
     const items = this.resumenDashboard()?.permisosPorEmpleadoMes ?? [];
@@ -66,6 +73,14 @@ export class DashboardAdmin implements OnInit {
     usuarioId: [0, Validators.min(1)],
     turnoId: [0, Validators.min(1)],
     diaSemana: ['LUNES' as DiaSemana, Validators.required],
+  });
+
+  readonly empleadoForm = this.formBuilder.nonNullable.group({
+    nombres: ['', Validators.required],
+    apellidos: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    password: [''],
+    roleId: [0, Validators.min(1)],
   });
 
   ngOnInit(): void {
@@ -91,6 +106,10 @@ export class DashboardAdmin implements OnInit {
       next: (data) => this.usuarios.set(data),
       error: () => this.error.set('No se pudieron cargar los empleados'),
     });
+    this.roleService.listar().subscribe({
+      next: (data) => this.roles.set(data),
+      error: () => this.error.set('No se pudieron cargar los roles'),
+    });
     this.dashboardService.resumen().subscribe({
       next: (data) => this.resumenDashboard.set(data),
       error: () => this.error.set('No se pudo cargar el resumen del dashboard'),
@@ -102,6 +121,92 @@ export class DashboardAdmin implements OnInit {
       next: (data) => this.usuarios.set(data),
       error: (err) =>
         this.error.set(typeof err.error === 'string' ? err.error : 'No se pudieron cargar los empleados'),
+    });
+  }
+
+  abrirCrearEmpleado(): void {
+    this.modoEdicionEmpleado.set('crear');
+    this.usuarioEditando.set(null);
+    this.empleadoForm.reset({ nombres: '', apellidos: '', email: '', password: '', roleId: 0 });
+    this.mostrarFormEmpleado.set(true);
+    this.message.set(null);
+    this.error.set(null);
+  }
+
+  abrirEditarEmpleado(usuario: User): void {
+    this.modoEdicionEmpleado.set('editar');
+    this.usuarioEditando.set(usuario);
+    this.empleadoForm.reset({
+      nombres: usuario.nombres,
+      apellidos: usuario.apellidos,
+      email: usuario.email,
+      password: '',
+      roleId: usuario.rolId ?? 0,
+    });
+    this.mostrarFormEmpleado.set(true);
+    this.message.set(null);
+    this.error.set(null);
+  }
+
+  cerrarFormEmpleado(): void {
+    this.mostrarFormEmpleado.set(false);
+    this.usuarioEditando.set(null);
+    this.empleadoForm.reset({ nombres: '', apellidos: '', email: '', password: '', roleId: 0 });
+  }
+
+  guardarEmpleado(): void {
+    const value = this.empleadoForm.getRawValue();
+    const esCrear = this.modoEdicionEmpleado() === 'crear';
+    if (
+      this.empleadoForm.invalid ||
+      value.roleId < 1 ||
+      (esCrear && !value.password.trim())
+    ) {
+      this.empleadoForm.markAllAsTouched();
+      return;
+    }
+    this.message.set(null);
+    this.error.set(null);
+
+    if (esCrear) {
+      this.userService
+        .crear({
+          nombres: value.nombres,
+          apellidos: value.apellidos,
+          email: value.email,
+          password: value.password,
+          roleId: Number(value.roleId),
+        })
+        .subscribe({
+          next: () => {
+            this.message.set('Empleado creado correctamente');
+            this.cerrarFormEmpleado();
+            this.cargarUsuarios();
+            this.dashboardService.resumen().subscribe((data) => this.resumenDashboard.set(data));
+          },
+          error: (err) =>
+            this.error.set(typeof err.error === 'string' ? err.error : 'No se pudo crear el empleado'),
+        });
+      return;
+    }
+
+    const usuario = this.usuarioEditando();
+    if (!usuario) return;
+    const payload: { nombres: string; apellidos: string; email: string; roleId: number; password?: string } = {
+      nombres: value.nombres,
+      apellidos: value.apellidos,
+      email: value.email,
+      roleId: Number(value.roleId),
+    };
+    if (value.password.trim()) payload.password = value.password;
+    this.userService.actualizar(usuario.id, payload).subscribe({
+      next: () => {
+        this.message.set('Empleado actualizado correctamente');
+        this.cerrarFormEmpleado();
+        this.cargarUsuarios();
+      },
+      error: (err) =>
+        this.error.set(typeof err.error === 'string' ? err.error : 'No se pudo actualizar el empleado'),
     });
   }
 

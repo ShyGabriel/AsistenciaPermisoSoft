@@ -19,7 +19,10 @@
   <section class="panel">
     <div class="panel__head">
       <h2 class="panel__title">Empleados</h2>
-      <span class="panel__count">{{ usuarios().length }}</span>
+      <div class="panel__head-actions">
+        <span class="panel__count">{{ usuarios().length }}</span>
+        <button class="btn btn--primary" type="button" (click)="abrirCrearEmpleado()">Nuevo empleado</button>
+      </div>
     </div>
     @if (usuarios().length === 0) {
       <p class="panel__empty">No hay empleados registrados.</p>
@@ -48,6 +51,7 @@
                 </span>
               </td>
               <td class="table__actions">
+                <button class="btn btn--ghost" type="button" (click)="abrirEditarEmpleado(usuario)">Editar</button>
                 <button
                   class="btn"
                   [class.btn--danger]="usuario.estado"
@@ -64,6 +68,50 @@
       </table>
     }
   </section>
+
+  @if (mostrarFormEmpleado()) {
+    <div class="modal-backdrop" (click)="cerrarFormEmpleado()">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <div class="modal__head">
+          <h2 class="modal__title">{{ modoEdicionEmpleado() === 'crear' ? 'Nuevo empleado' : 'Editar empleado' }}</h2>
+          <button class="btn btn--ghost" type="button" (click)="cerrarFormEmpleado()">Cerrar</button>
+        </div>
+        <form class="form" [formGroup]="empleadoForm" (ngSubmit)="guardarEmpleado()">
+          <div class="form__row">
+            <label class="form__field">
+              <span>Nombres</span>
+              <input type="text" formControlName="nombres" />
+            </label>
+            <label class="form__field">
+              <span>Apellidos</span>
+              <input type="text" formControlName="apellidos" />
+            </label>
+            <label class="form__field form__field--grow">
+              <span>Email</span>
+              <input type="email" formControlName="email" />
+            </label>
+            <label class="form__field">
+              <span>Rol</span>
+              <select formControlName="roleId">
+                <option [value]="0" disabled>Selecciona...</option>
+                @for (rol of roles(); track rol.id) {
+                  <option [value]="rol.id">{{ rol.name }}</option>
+                }
+              </select>
+            </label>
+            <label class="form__field form__field--grow">
+              <span>{{ modoEdicionEmpleado() === 'crear' ? 'Contraseña' : 'Contraseña (opcional)' }}</span>
+              <input type="password" formControlName="password" [placeholder]="modoEdicionEmpleado() === 'editar' ? 'Dejar en blanco para no cambiar' : ''" />
+            </label>
+          </div>
+          <div class="modal__actions">
+            <button class="btn btn--ghost" type="button" (click)="cerrarFormEmpleado()">Cancelar</button>
+            <button class="btn btn--primary" type="submit">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 
   <section class="panel">
     <div class="panel__head">

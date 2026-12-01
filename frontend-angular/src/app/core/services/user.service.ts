@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { User, UserUpdateRequest } from '../models/user.model';
+import { User, UserCreateRequest, UserUpdateRequest } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -12,6 +12,10 @@ export class UserService {
 
   listar(): Observable<User[]> {
     return this.http.get<User[]>(this.baseUrl);
+  }
+
+  crear(payload: UserCreateRequest): Observable<User> {
+    return this.http.post<User>(this.baseUrl, payload);
   }
 
   actualizar(id: number, payload: UserUpdateRequest): Observable<User> {
