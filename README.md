@@ -64,7 +64,6 @@ Respuesta:
 | Email                       | Contraseña    | Rol      |
 | --------------------------- | ------------- | -------- |
 | admin@empresa.com           | Admin123!     | ADMIN    |
-| maria.lopez@empresa.com     | Admin123!     | ADMIN    |
 | juan.perez@empresa.com      | Empleado123!  | EMPLEADO |
 | carlos.martinez@empresa.com | Empleado123!  | EMPLEADO |
 
